@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokenleaf – AI Footprint Calculator</title>
+<meta name="description" content="Estimate the energy, carbon emissions, cooling water and air pollution associated with AI token use. Explore your own footprint or scale it to an entire industry.">
+<meta name="theme-color" content="#f6f9f6">
+<link rel="icon" href="leaf.svg">
+<link rel="preload" href="sans.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <a class="wordmark" href="./"><img src="leaf.svg" alt="" width="35" height="35">Tokenleaf</a>
+    <div class="nav-tools">
+      <button class="method" data-open="methods"><i data-icon="book"></i>Methodology</button>
+      <button class="share" data-open="sharing"><i data-icon="share"></i>Share<span class="wide"> estimate</span></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <h1>AI Footprint Calculator</h1>
+    <p>Estimate the environmental impact of your AI token usage.</p>
+  </section>
+  <div class="sheet">
+    <nav class="scopes" aria-label="Estimate for">
+      <button aria-pressed="true" data-scope="Personal"><i data-icon="person"></i>Personal</button>
+      <button aria-pressed="false" data-scope="Company"><i data-icon="company"></i>Company</button>
+      <button aria-pressed="false" data-scope="Product"><i data-icon="cube"></i>Product</button>
+      <button aria-pressed="false" data-scope="City"><i data-icon="city"></i>City</button>
+      <button aria-pressed="false" data-scope="State"><i data-icon="map"></i>State</button>
+      <button aria-pressed="false" data-scope="Industry"><i data-icon="factory"></i>Industry</button>
+    </nav>
+    <div class="calculator">
+      <section class="inputs" aria-label="Usage settings">
+        <div class="row title">
+          <h2 id="usageTitle">Your usage</h2>
+          <button id="reset"><i data-icon="reset"></i>Reset</button>
+        </div>
+        <div id="group" hidden>
+          <div class="groupfields">
+            <div><label id="nameLabel" for="name">Company</label><input type="text" id="name" placeholder="Optional name" maxlength="48" autocomplete="off"></div>
+            <div><label for="users">Active AI users</label><input id="users" type="text" inputmode="numeric" maxlength="16"></div>
+          </div>
+          <p class="example">Example user count. Enter your own estimate.</p>
+        </div>
+        <div class="field">
+          <div class="labelrow"><label for="tokens" id="tokenLabel">Token count</label><button data-open="tokenHelp" aria-label="About tokens"><i data-icon="info"></i></button></div>
+          <div class="amount"><input type="text" autocomplete="off" inputmode="numeric" id="tokens" maxlength="21"><span>tokens</span></div>
+          <input type="range" id="slider" aria-label="Adjust token count" min="0" max="500" step="1">
+          <div class="ends"><span>1K</span><span>100M</span></div>
+        </div>
+        <div class="field">
+          <label for="period">Usage period</label>
+          <div class="select"><i data-icon="calendar"></i>
+            <select id="period"><option value="day">Per day</option><option value="month">Per month</option><option value="year">Per year</option></select>
+          <i data-icon="chevron"></i></div>
+        </div>
+        <div class="field">
+          <div class="labelrow"><label for="model">Model type</label><button data-open="modelHelp" aria-label="About model types"><i data-icon="info"></i></button></div>
+          <div class="select"><i data-icon="layers"></i>
+            <select id="model"><option value="0.5">Efficient text model</option><option value="1">Standard text model</option><option value="4">Compute-intensive model</option></select>
+          <i data-icon="chevron"></i></div>
+        </div>
+        <button class="advanced" data-open="settings"><i data-icon="sliders"></i><span id="advLabel">Advanced settings</span><i data-icon="chevron"></i></button>
+      </section>
+      <section class="results" aria-label="Estimated impact">
+        <div class="row title">
+          <h2>Estimated impact</h2>
+          <div class="interval" role="group" aria-label="Show estimates by period">
+            <button data-time="day">Daily</button>
+            <button data-time="month">Monthly</button>
+            <button data-time="year">Yearly</button>
+          </div>
+        </div>
+        <div class="cards" aria-live="polite" aria-atomic="true"></div>
+        <div class="row foot">
+          <div><i data-icon="info"></i><span id="summary"></span></div>
+          <button id="download" aria-label="Export estimate as CSV"><i data-icon="download"></i>Export CSV</button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div class="disclaimer">Estimates cover text inference only. Actual impact varies by model, hardware and location. <button data-open="methods">View methodology</button></div>
+</main>
+<dialog id="settings">
+  <form id="assumptions">
+    <h2>Advanced settings</h2>
+    <p>Adjust the assumptions for this estimate. Select the electricity grid where the AI runs, if known.</p>
+    <label for="grid">Data center grid</label>
+    <div class="select"><i data-icon="globe"></i><select id="grid"></select><i data-icon="chevron"></i></div>
+    <div class="groupfields">
+      <div><label for="carbon">Carbon (g CO₂e/kWh)</label><input id="carbon" type="number" min="0" max="10000" step="any" required></div>
+      <div><label for="air">Pollution (g NOₓ/kWh)</label><input id="air" type="number" min="0" max="1000" step="any" required></div>
+      <div><label for="water">Cooling water (L/kWh)</label><input id="water" type="number" min="0" max="1000" step="any" required></div>
+      <div><label for="ratio">Output tokens (%)</label><input id="ratio" type="number" min="0" max="100" step="any" required></div>
+    </div>
+    <h3>Energy per 1,000 tokens</h3>
+    <p id="multiplier"></p>
+    <div class="groupfields">
+      <div><label for="inputRate">Input (Wh)</label><input id="inputRate" type="number" min="0" max="100000" step="any" required></div>
+      <div><label for="outputRate">Output (Wh)</label><input id="outputRate" type="number" min="0" max="100000" step="any" required></div>
+    </div>
+    <div class="actions"><button type="button" id="defaults">Restore defaults</button><button class="solid">Apply settings</button></div>
+  </form>
+</dialog>
+<dialog id="tokenHelp">
+  <h2>What counts as a token?</h2>
+  <p>AI models process text in small pieces called tokens. In English, 1,000 tokens is roughly 750 words. Count both the text sent to the model and the text it generates, including repeated context.</p>
+  <p>For an estimate, multiply your number of conversations by the typical tokens per conversation. For example, 100 chats × 10,000 tokens each adds up to 1 million tokens.</p>
+  <p>For a group, enter the average per active user. If you already know the group total, enter it with one active user.</p>
+</dialog>
+<dialog id="modelHelp">
+  <h2>Model types</h2>
+  <p>These profiles let you explore different levels of computing demand for text generation. They are illustrative scenarios. Individual products can vary widely.</p>
+  <p><b>Efficient</b> uses half the standard energy per token. <b>Standard</b> uses the base energy rates. <b>Compute-intensive</b> uses four times the base rates.</p>
+  <p>For a measured workload, select Standard and enter your own rates in Advanced settings.</p>
+</dialog>
+<dialog id="sharing">
+  <h2>Share estimate</h2>
+  <p>Anyone with this link can see the current inputs, including any name you entered, and adjust their own copy.</p>
+  <label for="link">Estimate link</label>
+  <input type="text" id="link" readonly>
+  <div class="actions"><span id="copyStatus" role="status"></span><button class="solid" id="copy"><i data-icon="copy"></i>Copy link</button></div>
+</dialog>
+<dialog id="details">
+  <h2 id="detailTitle"></h2>
+  <div id="explanation"></div>
+  <button data-open="methods" class="method"><i data-icon="book"></i>View methodology</button>
+</dialog>
+<dialog id="methods">
+  <h2>Methodology</h2>
+  <p>Tokenleaf estimates the operating footprint of AI text inference. It excludes training, equipment manufacturing, network traffic, user devices and water used to generate electricity.</p>
+  <h3>Token volume</h3>
+  <p>We multiply tokens per user by active users and scale to the selected time period at a constant usage rate. A year has 365 days and 12 equal months. Group sizes are examples. Names label scenarios and do not retrieve usage records.</p>
+  <h3>Electricity</h3>
+  <p><a href="https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use" target="_blank" rel="noopener">Epoch AI’s GPT-4o analysis</a> estimated about 0.3 Wh for 500 output tokens and 2.4 Wh with a 10,000-token input. We approximate this as 0.60 Wh per 1,000 output tokens and 0.21 Wh per 1,000 input tokens.</p>
+  <p>We assume 75% input and 25% output. We multiply the weighted rate by thousands of tokens and the model factor, then divide by 1,000 to get kWh. Efficient (0.5×), standard (1×) and compute-intensive (4×) are illustrative profiles. Real power use varies with context length, hardware and batching.</p>
+  <h3>Cooling water</h3>
+  <p>A <a href="https://arxiv.org/abs/2508.15734" target="_blank" rel="noopener">2025 study of Gemini Apps</a> reported 0.26 mL of direct water consumption and 0.24 Wh of electricity for a median text prompt. Their ratio gives a proxy of 1.08 liters per kWh. Cooling systems and weather affect actual consumption.</p>
+  <h3>Carbon and air pollution</h3>
+  <p>Electricity in kWh × the grid’s emissions rate gives the estimated mass emitted at power plants. The <a href="https://www.epa.gov/egrid/summary-data" target="_blank" rel="noopener">U.S. EPA’s eGRID 2023</a> national averages convert to 349.67 g of CO₂ equivalent and 0.205 g of nitrogen oxides (NOₓ) per kWh. NOₓ is one air pollutant and does not measure local air quality.</p>
+  <p>Regional options use approximate grid boundaries. A city or state describes where users live. The electricity and cooling estimates apply to the data center serving them.</p>
+  <h3>Interpreting the estimate</h3>
+  <p>These inputs combine research from different systems. Use them for comparisons and rough planning. Tap a result to see its calculation or change the default rates in Advanced settings.</p>
+</dialog>
+</body>
+</html>
