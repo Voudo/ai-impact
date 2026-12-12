@@ -177,6 +177,30 @@
             </div>
           </div>
           <div class="cards" aria-live="polite" aria-atomic="true"></div>
+          <details id="drivingNote" hidden>
+            <summary>Why two driving distances?<i data-icon="chevron"></i></summary>
+            <div>
+              <p>
+                Power plants and gas cars release carbon dioxide and nitrogen oxides (NOₓ) in different
+                proportions.
+              </p>
+              <p>
+                <i data-icon="carbon"></i>
+                <span
+                  >Driving <strong id="carbonDistance"></strong> in a gas car has a similar
+                  <strong>climate impact</strong>.</span
+                >
+              </p>
+              <p>
+                <i data-icon="air"></i>
+                <span
+                  >Driving <strong id="airDistance"></strong> releases a similar amount of
+                  <strong>NOₓ</strong>, which contributes to smog.</span
+                >
+              </p>
+              <p>Both distances describe the same electricity use. Don’t add them together.</p>
+            </div>
+          </details>
           <section id="newCompare" aria-label="Compare providers">
             <p class="cv-empty" hidden>Add an activity to your profile to compare providers.</p>
             <div class="cv-body" hidden>
@@ -684,6 +708,14 @@
     <dialog id="details">
       <h2 id="detailTitle"></h2>
       <div id="explanation"></div>
+      <div id="mileageContext" hidden>
+        <h3>Why two driving distances?</h3>
+        <p>
+          The carbon card compares climate impact. The air pollution card compares nitrogen oxides (NOₓ),
+          which contribute to smog. Power plants and cars release these gases in different proportions, so
+          the same electricity use can give two different distances.
+        </p>
+      </div>
       <div id="waterStats" hidden>
         <h3>Who else needs that water?</h3>
         <p id="volumeAlternatives"></p>

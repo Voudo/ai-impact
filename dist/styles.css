@@ -791,8 +791,16 @@ h2 {
   width: 16px;
   height: 16px;
 }
+.comparison-lead {
+  margin-top: 17px;
+  font-size: clamp(0.875rem, 1.25vw, 0.95rem);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 500;
+  text-wrap: balance;
+}
 .everyday {
-  margin: 21px 0 2px;
+  margin: 4px 0 2px;
   font-size: clamp(1.75rem, 2.58vw, 2.32rem);
   font-weight: 645;
   letter-spacing: -0.055em;
@@ -811,6 +819,60 @@ h2 {
   color: var(--tone);
   opacity: 0.8;
   margin-top: 13px;
+}
+#drivingNote {
+  margin-top: 12px;
+}
+#drivingNote summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  min-height: 32px;
+  font-size: 0.94rem;
+  color: var(--green);
+  font-weight: 600;
+  cursor: pointer;
+}
+#drivingNote summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#drivingNote summary::-webkit-details-marker {
+  display: none;
+}
+#drivingNote summary svg {
+  width: 17px;
+  height: 17px;
+}
+#drivingNote[open] summary svg {
+  transform: rotate(180deg);
+}
+#drivingNote > div {
+  margin-top: 6px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: #f1f6f2;
+  line-height: 1.5;
+  color: #354e45;
+}
+#drivingNote p {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+#drivingNote p + p {
+  margin-top: 10px;
+}
+#drivingNote p i {
+  margin-top: 2px;
+  color: var(--green);
+}
+#drivingNote [data-icon='air'] {
+  color: #8250b1;
+}
+#drivingNote strong {
+  font-weight: 640;
 }
 .caption {
   justify-content: space-between;
@@ -1292,7 +1354,9 @@ dialog summary {
   }
   .everyday {
     font-size: 2rem;
-    margin-top: 15px;
+  }
+  .comparison-lead {
+    margin-top: 14px;
   }
   .measure {
     margin-top: 9px;
@@ -1548,7 +1612,9 @@ dialog summary {
   }
   .everyday {
     font-size: clamp(1.35rem, 5.5vw, 1.8rem);
-    margin-top: 16px;
+  }
+  .comparison-lead {
+    margin-top: 12px;
   }
   .unit,
   .measure {
@@ -1721,9 +1787,6 @@ dialog summary {
   .measure {
     font-size: 0.8rem;
   }
-  .everyday {
-    margin-top: 14px;
-  }
   .action {
     padding: 17px;
     margin-top: 22px;
@@ -1826,4 +1889,11 @@ dialog summary {
   cursor: pointer;
   font-size: 0.9rem;
   margin-top: 10px;
+}
+@media (max-width: 410px) {
+  .comparison-lead {
+    min-height: 2.5em;
+    display: flex;
+    align-items: flex-end;
+  }
 }

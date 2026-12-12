@@ -217,6 +217,7 @@ test('Savings, comparison assumptions, dialogs and exports', async (t) => {
     click('.card.' + k);
     assert($('#details').open);
     assert.equal($('#waterStats').hidden, k !== 'water');
+    assert.equal($('#mileageContext').hidden, !['carbon', 'air'].includes(k));
     assert(text('#explanation').includes(val(k)));
     click('#details .close');
   }
@@ -344,6 +345,54 @@ test('Activity totals include chat replies, agent tasks and images at different 
   }
   click('#rangeInfo');
   assert.match(text('#activitySources'), /TokWatt/);
+});
+
+test('Car miles compare climate impact and nitrogen oxide emissions separately', (t) => {
+  const { click, edit, text, val } = start(t, '#footprint');
+  click('#clearActivities');
+  click('#addActivity');
+  click('[data-add=chat]');
+  edit('activityCount', 1);
+  edit('frequency', 'month');
+  edit('customRate', 467650); // 467.65 kWh before display rounding
+  click('#saveActivity');
+
+  assert.equal(val('carbon'), '164 kg CO₂e');
+  assert.equal(text('#carbonEquivalent'), '488 miles');
+  assert.match(text('.card.carbon'), /climate impact/i);
+  assert.match(text('.card.carbon'), /gas car/i);
+  assert.equal(val('air'), '95.9 g NOₓ');
+  assert.equal(text('#airEquivalent'), '710 miles');
+  assert.match(text('.card.air'), /NOₓ emissions/i);
+  assert.match(text('.card.air'), /gas car/i);
+  click('#drivingNote summary');
+  assert.equal(text('#carbonDistance'), '488 miles');
+  assert.equal(text('#airDistance'), '710 miles');
+  click('[data-time=year]');
+  for (const k of ['carbon', 'air']) {
+    assert.equal(text('#' + k + 'Distance'), text('#' + k + 'Equivalent'));
+    assert.doesNotMatch(text('#' + k + 'Distance'), /^(488|710) miles$/);
+  }
+});
+
+test('The driving comparison explanation appears only alongside nonzero impact cards', (t) => {
+  const { $, click, text, nav, edit } = start(t, '#footprint');
+  const note = $('details#drivingNote');
+  assert(!note.hidden);
+  click('#drivingNote summary');
+  assert(note.open);
+  assert.match(text('#drivingNote'), /nitrogen oxides/i);
+  assert.match(text('#drivingNote'), /different proportions/i);
+  nav('compare');
+  assert(note.hidden);
+  nav('scale');
+  assert(!note.hidden);
+  edit('users', 0);
+  assert(note.hidden);
+  nav('footprint');
+  assert(!note.hidden);
+  click('#clearActivities');
+  assert(note.hidden);
 });
 
 test('Editable conversation length, independent agent sessions and model metadata survive sharing', (t) => {

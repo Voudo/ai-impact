@@ -85,6 +85,7 @@ const defaults = {
 const metrics = {
   energy: {
     title: 'Energy use',
+    lead: 'Enough electricity for',
     units: ['mWh', 'Wh', 'kWh', 'MWh', 'GWh', 'TWh', 'PWh'],
     unit: 'kWh',
     description:
@@ -92,6 +93,8 @@ const metrics = {
   },
   carbon: {
     title: 'Carbon emissions',
+    lead: 'Same climate impact as',
+    gramsPerMile: 334.793,
     units: ['µg', 'mg', 'g', 'kg', 't', 'kt', 'Mt', 'Gt'],
     unit: 'g',
     suffix: ' CO₂e',
@@ -100,6 +103,7 @@ const metrics = {
   },
   water: {
     title: 'Water use',
+    lead: 'Enough water for',
     units: ['µL', 'mL', 'L', 'kL', 'ML', 'GL', 'TL'],
     unit: 'L',
     description:
@@ -107,11 +111,13 @@ const metrics = {
   },
   air: {
     title: 'Air pollution',
+    lead: 'Same NOₓ emissions as',
+    gramsPerMile: 0.135,
     units: ['µg', 'mg', 'g', 'kg', 't', 'kt', 'Mt', 'Gt'],
     unit: 'g',
     suffix: ' NOₓ',
     description:
-      'Nitrogen oxides from power generation contribute to smog. This is the estimated mass emitted, not a measure of exposure.',
+      'Nitrogen oxides (NOₓ) from power generation contribute to smog. This estimate measures how much is released. Local exposure depends on where it’s released and the weather.',
   },
 };
 const keys = Object.keys(metrics);
@@ -233,8 +239,8 @@ function renderComparison() {
   $('chart').dataset.show = metric;
   $('metricKey').textContent = {
     energy: 'Lighting time assumes one 10 W LED bulb.',
-    carbon: 'Driving distance compares CO₂ from a gasoline car with grid CO₂e.',
-    air: 'Driving distance matches NOₓ from a gasoline car. Local exposure varies.',
+    carbon: 'Miles show how far a gas car would travel for the same climate impact.',
+    air: 'Miles show how far a gas car would travel to emit the same amount of nitrogen oxides (NOₓ).',
     water: 'A glass holds 250 mL. An eight-minute shower uses about 76 L.',
   }[metric];
   all('.product-row').forEach((b, i) => {
@@ -278,8 +284,10 @@ function renderProduct() {
       n +
       ' ' +
       u +
-      '</b><small>≈ ' +
-      equivalent(k, r) +
+      '</b><small>' +
+      (metrics[k].gramsPerMile
+        ? metrics[k].lead + ' ' + drivingDistance(k, r) + ' in a gas car'
+        : '≈ ' + equivalent(k, r)) +
       '</small>';
     $('productTotals').append(line);
   });
@@ -358,14 +366,16 @@ function duration(seconds) {
   if (seconds >= 60) return quantity(seconds / 60, 'minute');
   return quantity(seconds, 'second');
 }
+function drivingDistance(k, r) {
+  return quantity(r[k] / metrics[k].gramsPerMile, 'mile');
+}
 function equivalent(k, r) {
   if (k === 'energy') return duration(r.energy * 100 * 3600) + ' of LED light';
   if (k === 'water')
     return r.water >= 75.708
       ? quantity(r.water / 75.708, 'shower')
       : quantity(r.water * 4, 'glass', 'glasses') + ' of water';
-  const miles = k === 'carbon' ? r.carbon / 334.793 : r.air / 0.135;
-  return quantity(miles, 'mile') + ' driven';
+  return drivingDistance(k, r) + ' driven';
 }
 function contextFor(k, r) {
   if (k === 'energy')
@@ -378,19 +388,23 @@ function contextFor(k, r) {
     );
   if (k === 'carbon')
     return (
-      'For a similar climate footprint, a gasoline car would travel about ' +
-      quantity(r.carbon / 334.793, 'mile') +
-      '. Burning ' +
+      'Driving a gas car for ' +
+      drivingDistance(k, r) +
+      ' has about the same climate impact. This comparison uses ' +
+      metrics[k].gramsPerMile +
+      ' g of CO₂ per mile. Burning ' +
       quantity(r.carbon / 8887, 'US gallon') +
       ' of gasoline also releases about this much CO₂.'
     );
   if (k === 'air')
     return (
-      'A gasoline car emits a similar amount of NOₓ over ' +
-      quantity(r.air / 0.135, 'mile') +
-      ', or a diesel bus over ' +
+      'A gas car releases about ' +
+      metrics[k].gramsPerMile +
+      ' g of NOₓ per mile. It would take ' +
+      drivingDistance(k, r) +
+      ' in that car or ' +
       quantity(r.air / 5.174, 'mile') +
-      '. The same mass can affect people differently depending on where it’s released, weather and nearby communities.'
+      ' in a diesel bus to release this much NOₓ.'
     );
   return (
     'The same volume could fill ' +
@@ -553,10 +567,10 @@ function compute() {
   return estimates[state.product];
 }
 function headline(k, r) {
+  if (metrics[k].gramsPerMile) return [drivingDistance(k, r), 'in a gas car'];
   const phrase = equivalent(k, r);
   const [n, unit, ...rest] = phrase.split(' ');
   if (k === 'water' && r.water >= 75.708) return [n + ' ' + unit, 'at 8 minutes each'];
-  if (k === 'carbon' || k === 'air') return [n + ' ' + unit, 'driven in a gas car'];
   return [n + ' ' + unit, rest.join(' ')];
 }
 function render() {
@@ -602,6 +616,10 @@ function render() {
     $(k + 'Value').textContent = number + ' ' + unit;
     $(k + 'Equivalent').textContent = primary;
     $(k + 'Unit').textContent = secondary;
+  }
+  $('drivingNote').hidden = comparing() || page === 'learn' || !(results.carbon || results.air);
+  for (const k of ['carbon', 'air']) {
+    $(k + 'Distance').textContent = drivingDistance(k, results);
   }
   if (inProfile()) {
     profileResults();
@@ -831,6 +849,7 @@ function showDetails(k) {
     $('explanation').append(p);
   });
   $('waterStats').hidden = k !== 'water';
+  $('mileageContext').hidden = !m.gramsPerMile;
   const water = results.water;
   $('volumeAlternatives').textContent =
     'This volume could cover ' +
@@ -969,7 +988,9 @@ function init() {
       k +
       '"></i>' +
       metrics[k].title +
-      '<i data-icon="info"></i></span><span class="everyday" id="' +
+      '<i data-icon="info"></i></span><span class="comparison-lead">' +
+      metrics[k].lead +
+      '</span><span class="everyday" id="' +
       k +
       'Equivalent"></span><span class="unit" id="' +
       k +
