@@ -1,241 +1,637 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tokenleaf – AI Footprint Calculator</title>
-<meta name="description" content="Estimate the energy, carbon emissions, cooling water and air pollution associated with AI token use. Compare ChatGPT, Claude, Gemini, DeepSeek and Meta AI.">
-<meta name="theme-color" content="#f6f9f6">
-<link rel="icon" href="leaf.svg">
-<link rel="preload" href="sans.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="styles.css">
-<script defer src="app.js"></script>
-</head>
-<body>
-<header>
-  <div class="nav">
-    <a class="wordmark" href="./"><img src="leaf.svg" alt="" width="35" height="35">Tokenleaf</a>
-    <nav class="views" aria-label="Dashboard">
-      <a href="#calculator" id="calcTab" aria-current="page"><i data-icon="calculator"></i>Calculator</a>
-      <a href="#compare" id="compareTab"><i data-icon="compare"></i>Compare products</a>
-    </nav>
-    <div class="nav-tools">
-      <button class="method" data-open="methods"><i data-icon="book"></i>Methodology</button>
-      <button class="share" data-open="sharing"><i data-icon="share"></i>Share<span class="wide"> estimate</span></button>
-    </div>
-  </div>
-</header>
-<main>
-  <section class="hero">
-    <h1 id="pageTitle">AI Footprint Calculator</h1>
-    <p id="subtitle">Estimate the environmental impact of your AI token usage.</p>
-  </section>
-  <div class="sheet">
-    <nav class="scopes" aria-label="Estimate for">
-      <button aria-pressed="true" data-scope="Personal"><i data-icon="person"></i>Personal</button>
-      <button aria-pressed="false" data-scope="Company"><i data-icon="company"></i>Company</button>
-      <button aria-pressed="false" data-scope="Product"><i data-icon="cube"></i>Product</button>
-      <button aria-pressed="false" data-scope="City"><i data-icon="city"></i>City</button>
-      <button aria-pressed="false" data-scope="State"><i data-icon="map"></i>State</button>
-      <button aria-pressed="false" data-scope="Industry"><i data-icon="factory"></i>Industry</button>
-    </nav>
-    <div class="calculator">
-      <section class="inputs" aria-label="Usage settings">
-        <div class="row title">
-          <h2 id="usageTitle">Your usage</h2>
-          <button id="reset"><i data-icon="reset"></i>Reset</button>
-        </div>
-        <div id="group" hidden>
-          <div class="groupfields">
-            <div><label id="nameLabel" for="name">Company</label><input type="text" id="name" placeholder="Optional name" maxlength="48" autocomplete="off"></div>
-            <div><label for="users">Active AI users</label><input id="users" type="text" inputmode="numeric" maxlength="16"></div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tokenleaf – What’s your AI footprint?</title>
+    <meta
+      name="description"
+      content="Estimate the energy, carbon emissions, cooling water and air pollution associated with AI token use. Compare ChatGPT, Claude, Gemini, DeepSeek and Meta AI."
+    />
+    <meta name="theme-color" content="#f6f9f6" />
+    <link rel="icon" href="leaf.svg" />
+    <link rel="preload" href="sans.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="nav shell">
+        <a class="wordmark" href="#footprint" data-page="footprint"
+          ><img src="leaf.svg" alt="" width="35" height="35" />Tokenleaf</a
+        >
+        <nav class="views" aria-label="Main">
+          <a href="#footprint" data-page="footprint" aria-current="page">My footprint</a>
+          <a href="#scale" data-page="scale">Explore scale</a>
+          <a href="#compare" data-page="compare">Compare AI</a>
+          <a href="#learn" data-page="learn">Learn</a>
+        </nav>
+        <button class="share" data-open="sharing"><i data-icon="share"></i>Share</button>
+      </div>
+    </header>
+    <main>
+      <div class="hero">
+        <h1 id="pageTitle" tabindex="-1">What’s your AI footprint?</h1>
+        <p id="subtitle">See what your everyday AI use adds up to.</p>
+      </div>
+      <section class="usage" aria-label="Your AI use">
+        <div id="sentence">
+          <div class="phrase" id="productPhrase">
+            <span id="who">I use</span>
+            <div class="select product-control">
+              <img alt="" id="logo" src="icons/openai.svg" width="24" height="24" />
+              <select id="product" aria-label="AI product"></select
+              ><i data-icon="chevron"></i>
+            </div>
           </div>
-          <p class="example">Example user count. Enter your own estimate.</p>
+          <div class="phrase" id="countPhrase">
+            <span id="about">about</span>
+            <div class="counter">
+              <button id="minus" aria-label="Decrease usage"><i data-icon="minus"></i></button>
+              <input
+                type="text"
+                id="amount"
+                aria-label="Number of prompts"
+                maxlength="21"
+                inputmode="numeric"
+                autocomplete="off"
+                value="20"
+              />
+              <button id="plus" aria-label="Increase usage"><i data-icon="plus"></i></button>
+            </div>
+          </div>
+          <div class="phrase">
+            <span id="times">times</span>
+            <div class="select period-control">
+              <select id="period" aria-label="Usage period">
+                <option value="day">a day</option>
+                <option value="week">a week</option>
+                <option value="month">a month</option>
+                <option value="year">a year</option>
+              </select>
+              <i data-icon="chevron"></i>
+            </div>
+          </div>
         </div>
-        <div class="field">
-          <div class="labelrow"><label for="tokens" id="tokenLabel">Token count</label><button data-open="tokenHelp" aria-label="About tokens"><i data-icon="info"></i></button></div>
-          <div class="amount"><input type="text" autocomplete="off" inputmode="numeric" id="tokens" maxlength="21"><span>tokens</span></div>
-          <input type="range" id="slider" aria-label="Adjust token count" min="0" max="500" step="1">
-          <div class="ends"><span>1K</span><span>100M</span></div>
+        <p id="modeNote" hidden></p>
+        <div class="fine-tune">
+          <button id="toggle"><i data-icon="layers"></i><span>Enter tokens instead</span></button>
+          <span aria-hidden="true"></span>
+          <button class="advanced" data-open="settings">
+            <i data-icon="sliders"></i><span id="advLabel">Advanced settings</span>
+          </button>
         </div>
-        <div class="field">
-          <label for="period">Usage period</label>
-          <div class="select"><i data-icon="calendar"></i>
-            <select id="period"><option value="day">Per day</option><option value="month">Per month</option><option value="year">Per year</option></select>
-          <i data-icon="chevron"></i></div>
+      </section>
+      <div class="shell work">
+        <section class="scaling" aria-label="Scale up your usage" hidden>
+          <nav class="scopes" aria-label="Group">
+            <button data-scope="Personal"><i data-icon="person"></i>Me</button>
+            <button data-scope="Company"><i data-icon="company"></i>Company</button>
+            <button data-scope="Product"><i data-icon="cube"></i>Product</button>
+            <button data-scope="City"><i data-icon="city"></i>City</button>
+            <button data-scope="State"><i data-icon="map"></i>State</button>
+            <button data-scope="Industry"><i data-icon="factory"></i>Industry</button>
+          </nav>
+          <div class="group-editor" id="group">
+            <div class="group-fields">
+              <label for="users">Active AI users</label>
+              <input id="users" type="text" inputmode="numeric" autocomplete="off" maxlength="16" />
+              <input
+                type="range"
+                aria-label="Adjust active AI users"
+                id="slider"
+                min="0"
+                max="1000"
+                step="1"
+              />
+              <input
+                type="text"
+                id="name"
+                aria-label="Group name"
+                maxlength="48"
+                placeholder="Name (optional)"
+                autocomplete="off"
+              />
+            </div>
+            <p id="example">This is an example group size. Enter your own number of active users.</p>
+          </div>
+        </section>
+        <section class="results" aria-labelledby="resultTitle">
+          <div class="row title">
+            <h2 id="resultTitle">Your estimated impact</h2>
+            <div class="interval" role="group" aria-label="View impact by period">
+              <button data-time="day">Daily</button>
+              <button data-time="month" aria-pressed="true">Monthly</button>
+              <button data-time="year">Yearly</button>
+            </div>
+          </div>
+          <div class="cards" aria-live="polite" aria-atomic="true"></div>
+          <div class="comparison" hidden>
+            <div id="metrics" role="group" aria-label="Impact metric"></div>
+            <div class="chart-context">
+              <strong id="prompts"></strong>
+              <button data-open="basis">How to compare<i data-icon="info"></i></button>
+            </div>
+            <div id="chart" aria-live="polite" aria-label="Impact by product"></div>
+            <button id="comparisonKey" data-open="equivalents">
+              <i data-icon="info"></i><span id="metricKey"></span>
+            </button>
+            <p class="compare-note">
+              Solid bars use modeled 2025 deployments. Gemini’s striped bar uses a measured median with an
+              unknown token mix. Select a product to inspect the estimate or change its model.
+            </p>
+          </div>
+          <div class="caption">
+            <button id="assumptionNote"><i data-icon="info"></i><span id="summary"></span></button>
+            <button id="reset"><i data-icon="reset"></i>Reset</button>
+          </div>
+        </section>
+        <section id="action" class="action">
+          <div class="action-heading">
+            <div class="action-icon"><i data-icon="sprout"></i></div>
+            <div>
+              <h2>What if you used less?</h2>
+              <p id="advice"></p>
+            </div>
+          </div>
+          <div class="savings">
+            <div class="select">
+              <select id="scenario" aria-label="Change to explore"></select
+              ><i data-icon="chevron"></i>
+            </div>
+            <p id="savings" aria-live="polite"></p>
+            <details id="savedImpacts">
+              <summary>Water and emissions savings</summary>
+              <p></p>
+            </details>
+          </div>
+        </section>
+        <section id="learnSection" hidden>
+          <div class="learn-stories">
+            <article class="learn-story learn-energy">
+              <div class="learn-heading">
+                <img src="power.webp" width="360" height="360" loading="lazy" alt="" />
+                <div>
+                  <span class="learn-topic"><i data-icon="energy" aria-hidden="true"></i>Energy</span>
+                  <h2>What powers a reply?</h2>
+                </div>
+              </div>
+              <p>
+                A server reads your prompt in small pieces called tokens, then generates a reply one token
+                at a time. With the standard token profile, a million tokens use about
+                <strong>0.31 kWh</strong>. That could light a 10-watt LED for about 31 hours.
+              </p>
+              <p>
+                For a quick answer, ask for three bullets. Generating a shorter reply usually takes less
+                electricity.
+              </p>
+              <button type="button" class="learn-link" data-open="basis" aria-haspopup="dialog">
+                How model estimates differ
+              </button>
+            </article>
+
+            <article class="learn-story learn-carbon">
+              <div class="learn-heading">
+                <img src="carbon.webp" width="360" height="360" loading="lazy" alt="" />
+                <div>
+                  <span class="learn-topic"
+                    ><i data-icon="carbon" aria-hidden="true"></i>Carbon emissions</span
+                  >
+                  <h2>Why does the grid matter?</h2>
+                </div>
+              </div>
+              <p>
+                The same reply can have a different climate impact depending on where the server runs. In
+                2023, producing one kilowatt-hour released about <strong>110 g of CO₂e</strong> in upstate
+                New York and <strong>334 g</strong> on the Texas ERCOT grid.
+              </p>
+              <p>
+                Try changing the data center grid in Advanced settings. Watch the emissions change while
+                the energy stays the same.
+              </p>
+              <button type="button" class="learn-link" data-open="methods" aria-haspopup="dialog">
+                How we calculate emissions
+              </button>
+            </article>
+
+            <article class="learn-story learn-water">
+              <div class="learn-heading">
+                <img src="river.webp" width="360" height="360" loading="lazy" alt="" />
+                <div>
+                  <span class="learn-topic"
+                    ><i data-icon="water" aria-hidden="true"></i>Cooling water</span
+                  >
+                  <h2>Who shares the water?</h2>
+                </div>
+              </div>
+              <p>
+                Some data centers cool hot servers by evaporating water. In a dry summer, a river may also
+                need to supply homes, irrigate fields and sustain fish. Evaporation leaves less water
+                available locally.
+              </p>
+              <p>
+                Check whether a facility uses freshwater or reclaimed water. If you know its location,
+                explore the watershed in the
+                <a href="https://aqueduct.wri.org/water-risk-atlas/" target="_blank" rel="noopener"
+                  >WRI Water Risk Atlas</a
+                >.
+              </p>
+              <button type="button" class="learn-link" data-open="equivalents" aria-haspopup="dialog">
+                Compare water use at home
+              </button>
+            </article>
+
+            <article class="learn-story learn-air">
+              <div class="learn-heading">
+                <img src="sky.webp" width="360" height="360" loading="lazy" alt="" />
+                <div>
+                  <span class="learn-topic"><i data-icon="air" aria-hidden="true"></i>Air pollution</span>
+                  <h2>What happens downwind?</h2>
+                </div>
+              </div>
+              <p>
+                Power plants that burn fuel release <strong>nitrogen oxides (NOₓ)</strong>. In sunlight,
+                these gases react with other pollutants to form ground-level ozone. Wind can carry that
+                smog to communities far from the plant.
+              </p>
+              <p>
+                Tokenleaf estimates the amount emitted. To see what people are breathing today, check
+                local air quality readings.
+              </p>
+              <a class="learn-link" href="https://www.airnow.gov/" target="_blank" rel="noopener"
+                >Check U.S. air quality on AirNow</a
+              >
+            </article>
+          </div>
+        </section>
+        <div class="next">
+          <a href="#scale" data-page="scale"><i data-icon="scale"></i>Explore scale</a
+          ><a href="#compare" data-page="compare"><i data-icon="compare"></i>Compare AI</a
+          ><a href="#learn" data-page="learn"><i data-icon="book"></i>Learn about the impact</a>
         </div>
-        <div class="field calc-only">
-          <div class="labelrow"><label for="model">Model type</label><button data-open="modelHelp" aria-label="About model types"><i data-icon="info"></i></button></div>
-          <div class="select"><i data-icon="layers"></i>
-            <select id="model"><option value="0.5">Efficient text model</option><option value="1">Standard text model</option><option value="4">Compute-intensive model</option></select>
-          <i data-icon="chevron"></i></div>
+      </div>
+    </main>
+    <footer>
+      <div class="shell row">
+        <p>Text AI estimates vary with hardware, model and location.</p>
+        <div class="resources">
+          <button data-open="methods">Methodology</button
+          ><button data-open="equivalents">Equivalents</button
+          ><button id="download"><i data-icon="download"></i>Export CSV</button>
         </div>
-        <div class="field compare-only">
-          <div class="labelrow"><label for="size">Prompt size</label><button data-open="basis" aria-label="About prompt sizes"><i data-icon="info"></i></button></div>
-          <div class="select"><i data-icon="layers"></i>
-            <select id="size"><option value="0">Short · 400 tokens</option><option value="1">Medium · 2,000 tokens</option><option value="2">Long · 11,500 tokens</option></select>
-            <i data-icon="chevron"></i></div>
+      </div>
+    </footer>
+    <dialog id="settings">
+      <form id="assumptions">
+        <h2>Advanced settings</h2>
+        <div id="sizeField">
+          <label for="size">Prompt and response length</label>
+          <div class="select">
+            <select id="size">
+              <option value="0">Short · 400 tokens</option>
+              <option value="1">Medium · 2,000 tokens</option>
+              <option value="2">Long · 11,500 tokens</option></select
+            ><i data-icon="chevron"></i>
+          </div>
           <p id="mix"></p>
         </div>
-        <button class="advanced" data-open="settings"><i data-icon="sliders"></i><span id="advLabel">Advanced settings</span><i data-icon="chevron"></i></button>
-      </section>
-      <section class="results" aria-label="Estimated impact">
-        <div class="row title">
-          <h2 id="resultTitle">Estimated impact</h2>
-          <div class="interval" role="group" aria-label="Show estimates by period">
-            <button data-time="day">Daily</button>
-            <button data-time="month">Monthly</button>
-            <button data-time="year">Yearly</button>
+        <p id="referenceMessage" hidden>
+          Gemini uses Google’s measured median of 0.24 Wh per text prompt. The study did not disclose a
+          token count.
+        </p>
+        <div id="promptModelField">
+          <label for="promptModel">Model and host</label>
+          <div class="select">
+            <select id="promptModel"></select
+            ><i data-icon="chevron"></i>
           </div>
+          <p>This model is a proxy. The app may use a different model or host.</p>
         </div>
-        <div class="cards" aria-live="polite" aria-atomic="true"></div>
-        <div class="compare-only comparison">
-          <div id="metrics" role="group" aria-label="Impact metric"></div>
-          <div class="chart-context">
-            <strong id="prompts"></strong>
-            <button data-open="basis">How to compare<i data-icon="info"></i></button>
+        <div id="tokenModelField">
+          <label for="model">Model type</label>
+          <div class="select">
+            <select id="model">
+              <option value="0.5">Efficient text model</option>
+              <option value="1">Standard text model</option>
+              <option value="4">Compute-intensive model</option></select
+            ><i data-icon="chevron"></i>
           </div>
-          <div id="chart" aria-live="polite" aria-label="Impact by product"></div>
-          <button id="comparisonKey" data-open="equivalents"><i data-icon="info"></i><span id="metricKey"></span></button>
-          <p class="compare-note">Solid bars use 2025 model estimates. Gemini’s striped bar uses the same number of prompts at Google’s median energy rate. Its token mix is unknown.</p>
+          <button type="button" class="method" data-open="modelHelp">About model types</button>
         </div>
-        <div class="row foot">
-          <div><i data-icon="info"></i><span id="summary"></span></div>
-          <button id="download" aria-label="Export estimate as CSV"><i data-icon="download"></i>Export CSV</button>
+        <label for="grid">Data center grid</label>
+
+        <div class="select">
+          <i data-icon="globe"></i
+          ><select id="grid"></select
+          ><i data-icon="chevron"></i>
         </div>
-      </section>
-    </div>
-  </div>
-  <section class="water-story">
-    <img src="river.webp" loading="lazy" alt="A river winding past farmland, homes and a heron in the shallows">
-    <div class="water-copy">
-      <div class="row">
-        <h2>Who else needs that water?</h2>
-        <div class="select compare-only"><select id="focusProduct" aria-label="Product for the water comparison"></select><i data-icon="chevron"></i></div>
+        <details>
+          <summary>Customize calculation rates</summary>
+          <div class="groupfields">
+            <div>
+              <label for="carbon">Carbon (g CO₂e/kWh)</label
+              ><input id="carbon" type="number" min="0" max="10000" step="any" required />
+            </div>
+            <div>
+              <label for="air">Pollution (g NOₓ/kWh)</label
+              ><input id="air" type="number" min="0" max="1000" step="any" required />
+            </div>
+            <div>
+              <label for="water">Cooling water (L/kWh)</label
+              ><input id="water" type="number" min="0" max="1000" step="any" required />
+            </div>
+            <div class="calc-only">
+              <label for="ratio">Output tokens (%)</label
+              ><input id="ratio" type="number" min="0" max="100" step="any" required />
+            </div>
+          </div>
+          <div class="calc-only">
+            <h3>Energy per 1,000 tokens</h3>
+            <p id="multiplier"></p>
+            <div class="groupfields">
+              <div>
+                <label for="inputRate">Input (Wh)</label
+                ><input id="inputRate" type="number" min="0" max="100000" step="any" required />
+              </div>
+              <div>
+                <label for="outputRate">Output (Wh)</label
+                ><input id="outputRate" type="number" min="0" max="100000" step="any" required />
+              </div>
+            </div>
+          </div>
+        </details>
+        <button class="method" type="button" data-open="methods">Calculation methods and sources</button>
+        <div class="actions">
+          <button type="button" id="defaults">Restore defaults</button
+          ><button class="solid">Apply settings</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="tokenHelp">
+      <h2>What counts as a token?</h2>
+      <p>
+        AI models process text in small pieces called tokens. In English, 1,000 tokens is roughly 750
+        words. Count both the text sent to the model and the text it generates, including repeated
+        context.
+      </p>
+      <p>
+        For an estimate, multiply your number of conversations by the typical tokens per conversation. For
+        example, 100 chats × 10,000 tokens each adds up to 1 million tokens.
+      </p>
+      <p>
+        For a group, enter the average per active user. If you already know the group total, enter it with
+        one active user.
+      </p>
+    </dialog>
+    <dialog id="modelHelp">
+      <h2>Model types</h2>
+      <p>
+        These profiles let you explore different levels of computing demand for text generation. They are
+        illustrative scenarios. Individual products can vary widely.
+      </p>
+      <p>
+        <b>Efficient</b> uses half the standard energy per token. <b>Standard</b> uses the base energy
+        rates. <b>Compute-intensive</b> uses four times the base rates.
+      </p>
+      <p>For a measured workload, select Standard and enter your own rates in Advanced settings.</p>
+    </dialog>
+    <dialog id="sharing">
+      <h2>Share estimate</h2>
+      <p>
+        Anyone with this link can see the current inputs, including any name you entered, and adjust their
+        own copy.
+      </p>
+      <label for="link">Estimate link</label>
+      <input type="text" id="link" readonly />
+      <div class="actions">
+        <span id="copyStatus" role="status"></span
+        ><button class="solid" id="copy"><i data-icon="copy"></i>Copy link</button>
       </div>
-      <p>The estimated cooling water use of <strong id="waterVolume"></strong> is equivalent in volume to any one of these uses.</p>
-      <div class="water-stats">
-        <div><strong id="glasses"></strong><span>250 mL glasses</span></div>
-        <div><strong id="shower"></strong><span id="showerLabel">of shower time</span></div>
-        <div><strong id="garden"></strong><span>of garden given 1 cm of water</span></div>
+    </dialog>
+    <dialog id="details">
+      <h2 id="detailTitle"></h2>
+      <div id="explanation"></div>
+      <div id="waterStats" hidden>
+        <h3>Who else needs that water?</h3>
+        <p id="volumeAlternatives"></p>
+        <p>
+          In dry regions, evaporating freshwater can leave less for households, farms or the river flows
+          fish depend on. Some sites use reclaimed water. Without the source, location and season we can’t
+          tell who lost access.
+        </p>
       </div>
-      <p>When cooling towers evaporate freshwater, it’s no longer immediately available locally. In a dry watershed, that can leave less for households, irrigation or the river flows fish need.</p>
-      <p>Some facilities use reclaimed water. To know who is affected, we’d need the data center’s location, water source and season. Token counts alone can’t show that anyone went without.</p>
-      <button class="method" data-open="equivalents"><i data-icon="book"></i>Everyday comparisons and sources</button>
-    </div>
-  </section>
-  <div class="disclaimer">Estimates cover text inference only. Actual impact varies by model, hardware and location. <button data-open="methods">View methodology</button></div>
-</main>
-<dialog id="settings">
-  <form id="assumptions">
-    <h2>Advanced settings</h2>
-    <p>Adjust the assumptions for this estimate. Select the electricity grid where the AI runs, if known.</p>
-    <label for="grid">Data center grid</label>
-    <div class="select"><i data-icon="globe"></i><select id="grid"></select><i data-icon="chevron"></i></div>
-    <div class="groupfields">
-      <div><label for="carbon">Carbon (g CO₂e/kWh)</label><input id="carbon" type="number" min="0" max="10000" step="any" required></div>
-      <div><label for="air">Pollution (g NOₓ/kWh)</label><input id="air" type="number" min="0" max="1000" step="any" required></div>
-      <div><label for="water">Cooling water (L/kWh)</label><input id="water" type="number" min="0" max="1000" step="any" required></div>
-      <div class="calc-only"><label for="ratio">Output tokens (%)</label><input id="ratio" type="number" min="0" max="100" step="any" required></div>
-    </div>
-    <div class="calc-only"><h3>Energy per 1,000 tokens</h3>
-    <p id="multiplier"></p>
-    <div class="groupfields">
-      <div><label for="inputRate">Input (Wh)</label><input id="inputRate" type="number" min="0" max="100000" step="any" required></div>
-      <div><label for="outputRate">Output (Wh)</label><input id="outputRate" type="number" min="0" max="100000" step="any" required></div>
-    </div>
-    </div>
-    <p class="compare-only">Every product uses these same grid and cooling rates so you can compare the effects of different energy estimates.</p>
-    <div class="actions"><button type="button" id="defaults">Restore defaults</button><button class="solid">Apply settings</button></div>
-  </form>
-</dialog>
-<dialog id="tokenHelp">
-  <h2>What counts as a token?</h2>
-  <p>AI models process text in small pieces called tokens. In English, 1,000 tokens is roughly 750 words. Count both the text sent to the model and the text it generates, including repeated context.</p>
-  <p>For an estimate, multiply your number of conversations by the typical tokens per conversation. For example, 100 chats × 10,000 tokens each adds up to 1 million tokens.</p>
-  <p>For a group, enter the average per active user. If you already know the group total, enter it with one active user.</p>
-</dialog>
-<dialog id="modelHelp">
-  <h2>Model types</h2>
-  <p>These profiles let you explore different levels of computing demand for text generation. They are illustrative scenarios. Individual products can vary widely.</p>
-  <p><b>Efficient</b> uses half the standard energy per token. <b>Standard</b> uses the base energy rates. <b>Compute-intensive</b> uses four times the base rates.</p>
-  <p>For a measured workload, select Standard and enter your own rates in Advanced settings.</p>
-</dialog>
-<dialog id="sharing">
-  <h2>Share estimate</h2>
-  <p>Anyone with this link can see the current inputs, including any name you entered, and adjust their own copy.</p>
-  <label for="link">Estimate link</label>
-  <input type="text" id="link" readonly>
-  <div class="actions"><span id="copyStatus" role="status"></span><button class="solid" id="copy"><i data-icon="copy"></i>Copy link</button></div>
-</dialog>
-<dialog id="details">
-  <h2 id="detailTitle"></h2>
-  <div id="explanation"></div>
-  <button class="method" data-open="equivalents"><i data-icon="book"></i>Everyday comparisons</button>
-  <button data-open="methods" class="method"><i data-icon="book"></i>View methodology</button>
-</dialog>
-<dialog id="productDetail">
-  <h2 id="productName">Product estimate</h2>
-  <div id="variants">
-    <label for="variant">Model and host</label>
-    <div class="select"><i data-icon="layers"></i><select id="variant"></select><i data-icon="chevron"></i></div>
-  </div>
-  <p id="productBasis"></p>
-  <div id="productTotals"></div>
-  <p id="productMath"></p>
-  <button class="method" data-open="equivalents"><i data-icon="book"></i>Everyday comparisons</button>
-  <div class="actions"><button data-open="basis" class="method"><i data-icon="book"></i>Sources</button><button class="solid" id="done">Done</button></div>
-</dialog>
-<dialog id="basis">
-  <h2>How to compare products</h2>
-  <p>Each row shows what could happen if you sent all your prompts to that one product. Select a row to see all four impacts and, where available, switch the model or host.</p>
-  <h3>From tokens to prompts</h3>
-  <p>We divide the total tokens by the chosen prompt size. Estimates scale proportionally, including for partial prompts.</p>
-  <ul>
-    <li><b>Short</b> · 100 input + 300 output tokens</li>
-    <li><b>Medium</b> · 1,000 input + 1,000 output tokens</li>
-    <li><b>Long</b> · 10,000 input + 1,500 output tokens</li>
-  </ul>
-  <h3>Solid bars · Model estimates</h3>
-  <p><a href="https://arxiv.org/pdf/2505.09598v6#page=8" target="_blank" rel="noopener">Jegham et al., How Hungry is AI? (Table 4)</a> estimated electricity use per query from API performance and hardware assumptions. We multiply each mean by the number of prompts.</p>
-  <p>The model and host shown are examples for each product. Actual apps may route requests to different models and servers. The study describes 2025 deployments, so use these results as scenarios rather than a ranking of today’s services.</p>
-  <h3>Striped bar · Gemini reference</h3>
-  <p><a href="https://arxiv.org/abs/2508.15734" target="_blank" rel="noopener">Google’s Gemini Apps study</a> measured 0.24 Wh for a median text prompt in May 2025. We apply that fixed rate to the same number of prompts. The study doesn’t give matching token counts. Prompt size changes the number of prompts, but Gemini’s per-prompt rate stays fixed.</p>
-  <button class="method" data-open="equivalents"><i data-icon="book"></i>Everyday comparisons</button>
-  <h3>Grid and water assumptions</h3>
-  <p>Each bar starts at zero. The largest value fills the track. Carbon, water and nitrogen oxides use the same rates for every product, adjustable in Advanced settings. These projections describe a common operating scenario, which can differ from each provider’s actual facilities.</p>
-  <button class="method" data-open="methods"><i data-icon="book"></i>Calculator methodology</button>
-</dialog>
-<dialog id="equivalents">
-  <h2>Everyday comparisons</h2>
-  <p>These comparisons put estimates in familiar units. They don’t imply that driving, charging a phone or using water at home has exactly the same effects as running a data center.</p>
-  <h3>Energy</h3>
-  <p>A 10 W LED bulb uses 10 Wh in one hour. The <a href="https://www.energy.gov/femp/purchasing-energy-efficient-light-bulbs" target="_blank" rel="noopener">U.S. Department of Energy</a> lists bulbs in this range for 800 lumens. We assume 15 Wh per phone charge for illustration.</p>
-  <h3>Carbon and air pollution</h3>
-  <p>Both distances refer to a U.S. gasoline car. We use separate projected 2025 tailpipe rates from the <a href="https://www.bts.gov/content/estimated-national-average-vehicle-emissions-rates-vehicle-vehicle-type-using-gasoline-and" target="_blank" rel="noopener">Bureau of Transportation Statistics, Table 4-43</a>.</p>
-  <ul><li>Carbon · 334.793 g CO₂ per mile, compared with electricity emissions in CO₂ equivalent.</li><li>Air pollution · 0.135 g NOₓ per mile for a gasoline car and 5.174 g per mile for a diesel bus.</li></ul>
-  <p>The distances differ because engines and power plants release different proportions of each pollutant. Nitrogen oxides contribute to smog, and local exposure depends on the emissions source and weather. The <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noopener">EPA</a> estimates 8,887 g CO₂ per US gallon of gasoline burned.</p>
-  <h3>Water</h3>
-  <p>We use 250 mL per glass and the <a href="https://www.epa.gov/watersense/showerheads" target="_blank" rel="noopener">EPA standard showerhead flow</a> of 2.5 US gallons per minute, or 75.7 liters in eight minutes. Watering one square meter to a depth of 1 cm takes 10 liters.</p>
-  <p>These are comparisons of volume. Shower water can return through a wastewater system. Evaporated water leaves the immediate supply. Cooling water can be nonpotable, and its impact varies by <a href="https://www.gstatic.com/gumdrop/sustainability/2023-data-center-water-risk-framework-whitepaper.pdf" target="_blank" rel="noopener">local conditions and cooling technology</a>. Explore water stress by watershed in the <a href="https://aqueduct.wri.org/water-risk-atlas/" target="_blank" rel="noopener">WRI Aqueduct atlas</a>.</p>
-</dialog>
-<dialog id="methods">
-  <h2>Methodology</h2>
-  <p>Tokenleaf estimates the operating footprint of AI text inference. It excludes training, equipment manufacturing, network traffic, user devices and water used to generate electricity.</p>
-  <button class="method" data-open="basis"><i data-icon="compare"></i>Product comparison sources</button>
-  <button class="method" data-open="equivalents"><i data-icon="book"></i>Everyday comparisons and sources</button>
-  <h3>Token volume</h3>
-  <p>We multiply tokens per user by active users and scale to the selected time period at a constant usage rate. A year has 365 days and 12 equal months. Group sizes are examples. Names label scenarios and do not retrieve usage records.</p>
-  <h3>Electricity</h3>
-  <p><a href="https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use" target="_blank" rel="noopener">Epoch AI’s GPT-4o analysis</a> estimated about 0.3 Wh for 500 output tokens and 2.4 Wh with a 10,000-token input. We approximate this as 0.60 Wh per 1,000 output tokens and 0.21 Wh per 1,000 input tokens.</p>
-  <p>We assume 75% input and 25% output. We multiply the weighted rate by thousands of tokens and the model factor, then divide by 1,000 to get kWh. Efficient (0.5×), standard (1×) and compute-intensive (4×) are illustrative profiles. Real power use varies with context length, hardware and batching.</p>
-  <h3>Cooling water</h3>
-  <p>A <a href="https://arxiv.org/abs/2508.15734" target="_blank" rel="noopener">2025 study of Gemini Apps</a> reported 0.26 mL of direct water consumption and 0.24 Wh of electricity for a median text prompt. Their ratio gives a proxy of 1.08 liters per kWh. Cooling systems and weather affect actual consumption.</p>
-  <h3>Carbon and air pollution</h3>
-  <p>Electricity in kWh × the grid’s emissions rate gives the estimated mass emitted at power plants. The <a href="https://www.epa.gov/egrid/summary-data" target="_blank" rel="noopener">U.S. EPA’s eGRID 2023</a> national averages convert to 349.67 g of CO₂ equivalent and 0.205 g of nitrogen oxides (NOₓ) per kWh. NOₓ is one air pollutant and does not measure local air quality.</p>
-  <p>Regional options use approximate grid boundaries. A city or state describes where users live. The electricity and cooling estimates apply to the data center serving them.</p>
-  <h3>Interpreting the estimate</h3>
-  <p>These inputs combine research from different systems. Use them for comparisons and rough planning. Tap a result to see its calculation or change the default rates in Advanced settings.</p>
-</dialog>
-</body>
+      <button class="method" data-open="equivalents"><i data-icon="book"></i>Everyday comparisons</button>
+      <button data-open="methods" class="method"><i data-icon="book"></i>View methodology</button>
+    </dialog>
+    <dialog id="productDetail">
+      <h2 id="productName">Product estimate</h2>
+      <div id="variants">
+        <label for="variant">Model and host</label>
+        <div class="select">
+          <i data-icon="layers"></i
+          ><select id="variant"></select
+          ><i data-icon="chevron"></i>
+        </div>
+      </div>
+      <p id="productBasis"></p>
+      <div id="productTotals"></div>
+      <p id="productMath"></p>
+      <button class="method" data-open="equivalents"><i data-icon="book"></i>Everyday comparisons</button>
+      <div class="actions">
+        <button data-open="basis" class="method"><i data-icon="book"></i>Sources</button
+        ><button class="solid" id="done">Done</button>
+      </div>
+    </dialog>
+    <dialog id="basis">
+      <h2>How to compare products</h2>
+      <p>
+        Each row shows what could happen if you sent all your prompts to that one product. Select a row to
+        see all four impacts and, where available, switch the model or host.
+      </p>
+      <h3>From tokens to prompts</h3>
+      <p>
+        In prompt mode, every row uses the same prompt count. In token mode, we divide the total tokens by
+        the chosen prompt size. Estimates scale proportionally, including for partial prompts.
+      </p>
+      <ul>
+        <li><b>Short</b> · 100 input + 300 output tokens</li>
+        <li><b>Medium</b> · 1,000 input + 1,000 output tokens</li>
+        <li><b>Long</b> · 10,000 input + 1,500 output tokens</li>
+      </ul>
+      <h3>Solid bars · Model estimates</h3>
+      <p>
+        <a href="https://arxiv.org/pdf/2505.09598v6#page=8" target="_blank" rel="noopener"
+          >Jegham et al., How Hungry is AI? (Table 4)</a
+        >
+        estimated electricity use per query from API performance and hardware assumptions. We multiply
+        each mean by the number of prompts.
+      </p>
+      <p>
+        The model and host shown are examples for each product. Actual apps may route requests to
+        different models and servers. The study describes 2025 deployments, so use these results as
+        scenarios rather than a ranking of today’s services.
+      </p>
+      <h3>Striped bar · Gemini reference</h3>
+      <p>
+        <a href="https://arxiv.org/abs/2508.15734" target="_blank" rel="noopener"
+          >Google’s Gemini Apps study</a
+        >
+        measured 0.24 Wh for a median text prompt in May 2025. We apply that fixed rate to the same number
+        of prompts. The study doesn’t give matching token counts. Gemini’s per-prompt rate stays fixed.
+      </p>
+      <button class="method" data-open="equivalents"><i data-icon="book"></i>Everyday comparisons</button>
+      <h3>Grid and water assumptions</h3>
+      <p>
+        Each bar starts at zero. The largest value fills the track. Carbon, water and nitrogen oxides use
+        the same rates for every product, adjustable in Advanced settings. These projections describe a
+        common operating scenario, which can differ from each provider’s actual facilities.
+      </p>
+      <button class="method" data-open="methods"><i data-icon="book"></i>Calculator methodology</button>
+    </dialog>
+    <dialog id="equivalents">
+      <h2>Everyday comparisons</h2>
+      <p>
+        These comparisons put estimates in familiar units. They don’t imply that driving, charging a phone
+        or using water at home has exactly the same effects as running a data center.
+      </p>
+      <h3>Energy</h3>
+      <p>
+        A 10 W LED bulb uses 10 Wh in one hour. The
+        <a
+          href="https://www.energy.gov/femp/purchasing-energy-efficient-light-bulbs"
+          target="_blank"
+          rel="noopener"
+          >U.S. Department of Energy</a
+        >
+        lists bulbs in this range for 800 lumens. We assume 15 Wh per phone charge for illustration.
+      </p>
+      <h3>Carbon and air pollution</h3>
+      <p>
+        Both distances refer to a U.S. gasoline car. We use separate projected 2025 tailpipe rates from
+        the
+        <a
+          href="https://www.bts.gov/content/estimated-national-average-vehicle-emissions-rates-vehicle-vehicle-type-using-gasoline-and"
+          target="_blank"
+          rel="noopener"
+          >Bureau of Transportation Statistics, Table 4-43</a
+        >.
+      </p>
+      <ul>
+        <li>Carbon · 334.793 g CO₂ per mile, compared with electricity emissions in CO₂ equivalent.</li>
+        <li>
+          Air pollution · 0.135 g NOₓ per mile for a gasoline car and 5.174 g per mile for a diesel bus.
+        </li>
+      </ul>
+      <p>
+        The distances differ because engines and power plants release different proportions of each
+        pollutant. Nitrogen oxides contribute to smog, and local exposure depends on the emissions source
+        and weather. The
+        <a
+          href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle"
+          target="_blank"
+          rel="noopener"
+          >EPA</a
+        >
+        estimates 8,887 g CO₂ per US gallon of gasoline burned.
+      </p>
+      <h3>Water</h3>
+      <p>
+        We use 250 mL per glass and the
+        <a href="https://www.epa.gov/watersense/showerheads" target="_blank" rel="noopener"
+          >EPA standard showerhead flow</a
+        >
+        of 2.5 US gallons per minute, or 75.7 liters in eight minutes. Watering one square meter to a
+        depth of 1 cm takes 10 liters.
+      </p>
+      <p>
+        These are comparisons of volume. Shower water can return through a wastewater system. Evaporated
+        water leaves the immediate supply. Cooling water can be nonpotable, and its impact varies by
+        <a
+          href="https://www.gstatic.com/gumdrop/sustainability/2023-data-center-water-risk-framework-whitepaper.pdf"
+          target="_blank"
+          rel="noopener"
+          >local conditions and cooling technology</a
+        >. Explore water stress by watershed in the
+        <a href="https://aqueduct.wri.org/water-risk-atlas/" target="_blank" rel="noopener"
+          >WRI Aqueduct atlas</a
+        >.
+      </p>
+    </dialog>
+    <dialog id="methods">
+      <h2>Methodology</h2>
+      <p>
+        Tokenleaf estimates the operating footprint of AI text inference. It excludes training, equipment
+        manufacturing, network traffic, user devices and water used to generate electricity.
+      </p>
+      <button class="method" data-open="basis">
+        <i data-icon="compare"></i>Product comparison sources
+      </button>
+      <button class="method" data-open="equivalents">
+        <i data-icon="book"></i>Everyday comparisons and sources
+      </button>
+      <h3>Counting prompts</h3>
+      <p>
+        One prompt is one message and its reply. We multiply the number of prompts by the chosen model’s
+        estimated electricity per prompt. This uses the same 2025 study scenarios as Compare AI. The
+        starting example uses 20 medium prompts a day with GPT-4o on Azure. Gemini uses a measured median
+        regardless of length.
+      </p>
+      <p>
+        We use 7 days per week, 365 days per year and 12 equal months. All projections assume steady
+        usage. Electricity, water and emissions scale together at fixed rates.
+      </p>
+      <h3>Entering tokens directly</h3>
+      <p>
+        We multiply tokens per user by active users and scale to the selected time period at a constant
+        usage rate. Group sizes are examples. Names label scenarios and do not retrieve usage records.
+      </p>
+      <button class="method" data-open="tokenHelp">How to count tokens</button>
+      <h3>Electricity in token mode</h3>
+      <p>
+        <a
+          href="https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use"
+          target="_blank"
+          rel="noopener"
+          >Epoch AI’s GPT-4o analysis</a
+        >
+        estimated about 0.3 Wh for 500 output tokens and 2.4 Wh with a 10,000-token input. We approximate
+        this as 0.60 Wh per 1,000 output tokens and 0.21 Wh per 1,000 input tokens.
+      </p>
+      <p>
+        We assume 75% input and 25% output. We multiply the weighted rate by thousands of tokens and the
+        model factor, then divide by 1,000 to get kWh. Efficient (0.5×), standard (1×) and
+        compute-intensive (4×) are illustrative profiles. Real power use varies with context length,
+        hardware and batching.
+      </p>
+      <h3>Cooling water</h3>
+      <p>
+        A
+        <a href="https://arxiv.org/abs/2508.15734" target="_blank" rel="noopener"
+          >2025 study of Gemini Apps</a
+        >
+        reported 0.26 mL of direct water consumption and 0.24 Wh of electricity for a median text prompt.
+        Their ratio gives a proxy of 1.08 liters per kWh. Cooling systems and weather affect actual
+        consumption.
+      </p>
+      <h3>Carbon and air pollution</h3>
+      <p>
+        Electricity in kWh × the grid’s emissions rate gives the estimated mass emitted at power plants.
+        The
+        <a href="https://www.epa.gov/egrid/summary-data" target="_blank" rel="noopener"
+          >U.S. EPA’s eGRID 2023</a
+        >
+        national averages convert to 349.67 g of CO₂ equivalent and 0.205 g of nitrogen oxides (NOₓ) per
+        kWh. NOₓ is one air pollutant and does not measure local air quality.
+      </p>
+      <p>
+        Regional options use approximate grid boundaries. A city or state describes where users live. The
+        electricity and cooling estimates apply to the data center serving them.
+      </p>
+      <h3>Interpreting the estimate</h3>
+      <p>
+        These inputs combine research from different systems. Use them for comparisons and rough planning.
+        Tap a result to see its calculation or change the default rates in Advanced settings.
+      </p>
+    </dialog>
+  </body>
 </html>
