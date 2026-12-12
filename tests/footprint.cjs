@@ -4,9 +4,11 @@ const { JSDOM } = require('jsdom'),
   assert = require('node:assert/strict');
 const { test } = require('node:test');
 const html = fs.readFileSync('dist/index.html', 'utf8'),
-  js = fs.readFileSync('dist/app.js', 'utf8');
+  js = [...html.matchAll(/<script defer src="(.+?\.js)"/g)]
+    .map((match) => fs.readFileSync('dist/' + match[1], 'utf8'))
+    .join('\n');
 const origin = 'https://example.org/';
-function start(t, url = origin) {
+function start(t, url = '#footprint&mode=prompts') {
   const doc = new JSDOM(html, { url: new URL(url, origin).href, runScripts: 'outside-only' });
   const w = doc.window,
     d = w.document,
@@ -50,7 +52,11 @@ function start(t, url = origin) {
     assert.equal($('.views [aria-current=page]').dataset.page, page);
     const visible = (sel) => !$(sel).closest('[hidden]');
     assert.equal(visible('#learnSection'), page === 'learn', 'learn visibility');
-    assert.equal(visible('.comparison'), page === 'compare', 'comparison visibility');
+    assert.equal(
+      visible('.comparison') || visible('#newCompare'),
+      page === 'compare',
+      'comparison visibility',
+    );
     if (page === 'footprint' || page === 'scale') assert(visible('.cards'));
   }
   function restore() {
@@ -65,7 +71,7 @@ function start(t, url = origin) {
   const checkFinite = () => assert.doesNotMatch(text('main'), /NaN|undefined|Infinity/);
   return { w, d, $, all, text, click, edit, val, amount, nav, active, restore, checkFinite };
 }
-test('Default 20 daily ChatGPT requests, 1.215 Wh each, 365/12 days per month', (t) => {
+test('Legacy prompt link with 20 daily ChatGPT requests, 1.215 Wh each, 365/12 days per month', (t) => {
   const { d, $, all, val, click, amount, active, checkFinite } = start(t);
   active('footprint');
   assert.equal($('#product').value, '0');
@@ -159,7 +165,7 @@ test('Group scales and share restore', (t) => {
   assert.equal(val('energy'), '739 Wh');
 });
 test('Compare direct route, chart controls and share restore', (t) => {
-  const { active, all, text, click, checkFinite, restore } = start(t, '#compare');
+  const { active, all, text, click, checkFinite, restore } = start(t, '#compare&mode=prompts');
   active('compare');
   assert.equal(all('#chart button').length, 5);
   for (const k of ['energy', 'carbon', 'water', 'air']) {
@@ -311,4 +317,243 @@ test('Toggle between input modes without losing amounts', (t) => {
   copy.click('#toggle');
   copy.click('#toggle');
   assert.equal(copy.amount(), 500);
+});
+
+// Example profile: 8 conversations of 4 short replies per day, one delegated
+// task per week and 3 generated images per day.
+test('Activity totals include chat replies, agent tasks and images at different frequencies', (t) => {
+  const { all, text, click, edit, val, checkFinite } = start(t, '#footprint');
+  assert.equal(all('#segments .segment').length, 3);
+  for (const label of ['Conversations', 'AI agents', 'Image generation']) {
+    assert(text('#segments').includes(label), label);
+  }
+  assert.match(text('#rangeText'), /\d/);
+  assert.equal(val('energy'), '1.09 kWh');
+  assert.match(val('carbon'), /^383 g/);
+  assert.equal(val('water'), '1.18 L');
+  assert.match(val('air'), /^224 mg/);
+  click('[data-time=day]');
+  assert.equal(val('energy'), '36 Wh');
+  click('[data-time=year]');
+  assert.equal(val('energy'), '13.1 kWh');
+  for (const metric of ['water', 'carbon', 'air', 'energy']) {
+    edit('breakMetric', metric);
+    assert.equal(all('#segments .segment').length, 3);
+    assert.match(text('#wheelNumber'), /\d/);
+    checkFinite();
+  }
+  click('#rangeInfo');
+  assert.match(text('#activitySources'), /TokWatt/);
+});
+
+test('Editable conversation length, independent agent sessions and model metadata survive sharing', (t) => {
+  const { $, click, edit, val, all, restore, checkFinite } = start(t, '#footprint');
+  click('[data-time=day]');
+  click('[data-edit=chat]');
+  edit('activityCount', 2);
+  edit('level', '0');
+  edit('repeat', 3);
+  edit('appName', 'chatgpt');
+  const model = all('#appModel option').find((o) => /Astra/.test(o.textContent));
+  assert(model);
+  edit('appModel', model.value);
+  click('#saveActivity');
+  assert.equal(val('energy'), '27.1 Wh'); // 2 × 3 × .34 + 150/7 + 3 × 1.223
+  click('[data-edit=agent]');
+  edit('level', '1');
+  edit('frequency', 'day');
+  edit('appName', 'codex');
+  click('#saveActivity');
+  assert.equal(val('energy'), '326 Wh'); // 320.5 Wh session and unchanged chat and image use
+  const copy = restore();
+  assert.equal(copy.val('energy'), val('energy'));
+  copy.click('[data-edit=chat]');
+  assert.equal(copy.$('#appName').value, 'chatgpt');
+  assert.equal(copy.$('#appModel').value, model.value);
+  assert.equal(copy.$('#repeat').value, '3');
+  checkFinite();
+});
+
+test('Custom energy rates replace the activity benchmark, including explicit zero', (t) => {
+  const { click, edit, val, restore, checkFinite } = start(t, '#footprint');
+  click('[data-time=day]');
+  for (const [key, rate] of [
+    ['agent', 0],
+    ['image', 0],
+    ['chat', 2.5],
+  ]) {
+    click('[data-edit=' + key + ']');
+    edit('customRate', rate);
+    click('#saveActivity');
+  }
+  // Custom Wh per conversation already includes replies.
+  assert.equal(val('energy'), '20 Wh');
+  const copy = restore();
+  assert.equal(copy.val('energy'), '20 Wh');
+  copy.click('[data-edit=agent]');
+  assert.equal(copy.$('#customRate').value, '0');
+  click('[data-edit=chat]');
+  edit('customRate', '');
+  click('#saveActivity');
+  assert.equal(val('energy'), '10.9 Wh');
+  checkFinite();
+});
+
+test('Add a research proxy, change assumed calls, then remove the report', (t) => {
+  const { $, all, text, click, edit, val, checkFinite } = start(t, '#footprint');
+  click('[data-time=day]');
+  const before = val('energy');
+  click('#addActivity');
+  click('[data-add=research]');
+  assert.match(text('#activityForm'), /proxy/i);
+  edit('activityCount', 2);
+  edit('frequency', 'day');
+  edit('repeat', 5);
+  click('#saveActivity');
+  assert.equal(val('energy'), '83.4 Wh'); // 35.98 + 2 × 5 × 4.742
+  assert.equal(all('#segments .segment').length, 4);
+  click('[data-edit=research]');
+  click('#removeActivity');
+  assert.equal(all('#segments .segment').length, 3);
+  assert.equal(val('energy'), before);
+  checkFinite();
+});
+
+test('An empty profile can be restored and rebuilt with workload-specific units', (t) => {
+  const { w, click, edit, val, restore, checkFinite } = start(t, '#footprint');
+  w.confirm = () => true;
+  click('#clearActivities');
+  assert.match(val('energy'), /^0 /);
+  checkFinite();
+  const empty = restore();
+  assert.match(empty.val('energy'), /^0 /);
+  click('[data-time=day]');
+  for (const [key, count, expected] of [
+    ['video', 0.5, '742 Wh'],
+    ['code', 2, '770 Wh'],
+    ['reason', 1, '775 Wh'],
+  ]) {
+    click('#addActivity');
+    click('[data-add=' + key + ']');
+    edit('activityCount', count);
+    edit('frequency', 'day');
+    if (key === 'code') edit('repeat', 6);
+    click('#saveActivity');
+    assert.equal(val('energy'), expected);
+    checkFinite();
+  }
+});
+
+test('Scale and token views preserve the activity profile', (t) => {
+  const { click, nav, edit, val, all, checkFinite } = start(t, '#footprint');
+  const personal = val('energy');
+  nav('scale');
+  click('[data-scope=City]');
+  edit('users', 100);
+  assert.equal(val('energy'), '109 kWh');
+  edit('users', 0);
+  assert.match(val('energy'), /^0 /);
+  checkFinite();
+  nav('footprint');
+  assert.equal(val('energy'), personal);
+  click('#useTokens');
+  edit('amount', 1000000);
+  edit('period', 'month');
+  assert.equal(val('energy'), '308 Wh');
+  click('#returnActivities');
+  assert.equal(val('energy'), personal);
+  assert.equal(all('#segments .segment').length, 3);
+});
+
+test('Provider comparison includes dedicated agent tools and keeps energy rates separate', (t) => {
+  const { w, $, all, nav, edit, checkFinite } = start(t, '#footprint');
+  nav('compare');
+  assert(!$('#newCompare').closest('[hidden]'));
+  const agent = all('#cvActivity option').find((o) => /agent/i.test(o.textContent));
+  assert(agent);
+  edit('cvActivity', agent.value);
+  const panels = all('#cvPanels .cv-panel');
+  assert.equal(panels.length, 2);
+  assert.match(panels[0].querySelector('[data-cv=product]').textContent, /Codex/);
+  const output = (p) => p.querySelector('.cv-results').textContent;
+  const a = output(panels[0]),
+    b = output(panels[1]);
+  const custom = panels[0].querySelector('[data-cv=custom]');
+  custom.value = '30';
+  custom.dispatchEvent(new w.Event('input', { bubbles: true }));
+  custom.dispatchEvent(new w.Event('change', { bubbles: true }));
+  assert.notEqual(output($('#cvPanels .cv-panel')), a);
+  assert.equal(output(all('#cvPanels .cv-panel')[1]), b);
+  checkFinite();
+});
+
+test('New visits start on the activity dashboard with both stylesheets and can undo a clear', (t) => {
+  const { $, d, all, click, val, active } = start(t, '/');
+  active('footprint');
+  assert.equal($('#profile').hidden, false);
+  assert.equal(all('#myActivities .activity-row').length, 3);
+  assert.match($('#segments small').textContent, /Wh/);
+  const energy = val('energy');
+  click('#clearActivities');
+  assert.equal(all('#myActivities .activity-row').length, 0);
+  assert.equal($('#clearActivities').hidden, false);
+  click('#clearActivities');
+  assert.equal(val('energy'), energy);
+  for (const link of all('link[rel="stylesheet"]')) {
+    const style = d.createElement('style');
+    style.textContent = fs.readFileSync('dist/' + link.getAttribute('href'), 'utf8');
+    d.head.append(style);
+    assert(style.sheet?.cssRules.length > 10);
+  }
+  assert.equal(d.styleSheets.length, 2);
+});
+test('The activity CSV contains individual uses and all four metrics with matching totals', async (t) => {
+  const { click, w } = start(t, '/');
+  let blob;
+  w.URL.createObjectURL = (b) => {
+    blob = b;
+    return 'blob:test';
+  };
+  w.URL.revokeObjectURL = () => {};
+  const original = w.HTMLAnchorElement.prototype.click;
+  w.HTMLAnchorElement.prototype.click = function () {
+    if (!this.download) return original.call(this);
+  };
+  click('#download');
+  assert(blob);
+  const f = new w.FileReader();
+  const csv = await new Promise((resolve, reject) => {
+    f.onload = () => resolve(f.result);
+    f.onerror = reject;
+    f.readAsText(blob);
+  });
+  assert.match(csv, /AI agents/);
+  const table = csv
+    .split('\r\n')
+    .slice(0, 5)
+    .map((line) => line.slice(1, -1).split('","'));
+  assert.equal(table[4][0], 'Total');
+  for (const metric of [9, 10, 11, 12, 13, 14, 15]) {
+    const sum = table.slice(1, 4).reduce((total, r) => total + Number(r[metric]), 0);
+    assert(sum > 0 && Math.abs(sum - Number(table[4][metric])) < 0.000001, table[0][metric]);
+  }
+});
+test('Shared comparisons keep the chosen workload and independent overrides', (t) => {
+  const { w, $, edit, nav, text, restore } = start(t, '/');
+  nav('compare');
+  edit('cvActivity', 'agent');
+  const input = $('#cvPanels [data-cv=custom]');
+  input.value = '45';
+  input.dispatchEvent(new w.Event('input', { bubbles: true }));
+  const copy = restore();
+  copy.active('compare');
+  assert.equal(copy.$('#cvActivity').value, 'agent');
+  assert.equal(copy.$('#cvPanels [data-cv=custom]').value, '45');
+  assert.equal(copy.text('#cvPanels .cv-results'), text('#cvPanels .cv-results'));
+  copy.click('#cvPanels .cv-apply');
+  copy.active('footprint');
+  copy.click('[data-edit=agent]');
+  assert.equal(copy.$('#customRate').value, '45');
+  copy.edit('level', 1);
+  assert.equal(copy.$('#customRate').value, '');
 });

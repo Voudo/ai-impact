@@ -73,7 +73,7 @@ const defaults = {
   scope: 'Personal',
   name: '',
   users: 1,
-  mode: 'prompts',
+  mode: 'activities',
   product: 0,
   count: 20,
   tokens: 40000,
@@ -447,21 +447,42 @@ function syncAmount() {
     state.tokens = Math.min(maxValue('tokens'), state.count * sizeTokens());
   }
 }
-function shareHash() {
+function shareHash(forLink = false) {
   const data = {
     ...state,
+    ...(!forLink || inProfile() ? profileParams() : {}),
     metric: comparison.metric,
     size: comparison.size,
     variants: comparison.models.join(','),
     scenario,
   };
+  if (forLink && inProfile()) {
+    for (const key of [
+      'count',
+      'tokens',
+      'period',
+      'product',
+      'model',
+      'ratio',
+      'inputRate',
+      'outputRate',
+      'variants',
+      'size',
+      'metric',
+    ])
+      delete data[key];
+    if (!comparing()) delete data.choices;
+  }
   return '#' + page + '&' + new URLSearchParams(data);
 }
 function readState() {
   const params = new URLSearchParams((history.state?.tokenleaf || location.hash).slice(1));
   parseComparison(params);
+  restoreProfile(params);
   const s = { ...defaults };
   // Shared links created before prompt entry was introduced used token counts.
+  if (params.get('mode') === 'prompts' || (!params.has('mode') && params.has('count')))
+    s.mode = 'prompts';
   if (params.get('mode') === 'tokens' || (!params.has('mode') && params.has('tokens'))) {
     s.mode = 'tokens';
     s.period = 'month';
@@ -520,6 +541,7 @@ function estimateProduct(p, i, prompts) {
   return { prompts, model: model[0], host: model[1], rate, ...impacts((prompts * rate) / 1000, state) };
 }
 function compute() {
+  if (inProfile()) return totalProfile();
   const total = state[currentKey()] * state.users * viewPeriod();
   const prompts = isToken() ? total / sizeTokens() : total;
   estimates = products.map((p, i) => estimateProduct(p, i, prompts));
@@ -580,6 +602,10 @@ function render() {
     $(k + 'Value').textContent = number + ' ' + unit;
     $(k + 'Equivalent').textContent = primary;
     $(k + 'Unit').textContent = secondary;
+  }
+  if (inProfile()) {
+    profileResults();
+    return;
   }
   if (comparing()) renderComparison();
   const prefix = personal ? '' : (name || state.scope) + ' · ' + quantity(state.users, 'user') + ' · ';
@@ -648,9 +674,7 @@ function sync() {
   $('who').textContent = personal ? 'I use' : 'Each person uses';
   $('about').textContent =
     isToken() || comparing() ? (personal ? 'I send' : 'Each person sends') : 'about';
-  $('toggle').querySelector('span').textContent = isToken()
-    ? 'Use prompts instead'
-    : 'Enter tokens instead';
+  $('toggle').querySelector('span').textContent = isToken() ? '2025 prompts' : 'Enter tokens instead';
   $('modeNote').hidden = !isToken();
   $('modeNote').textContent = comparing()
     ? 'Each modeled exchange uses ' + format(sizeTokens()) + ' tokens. Change this in Advanced settings.'
@@ -664,9 +688,40 @@ function sync() {
   $('sharing').querySelector('p').textContent = learning
     ? 'Share the illustrated guide to AI and the environment.'
     : 'Anyone with this link can see the current inputs, including any name you entered, and adjust their own copy.';
+  const activity = inProfile(),
+    overview = activity && !learning && !comparing();
+  document.body.classList.toggle('activity-mode', activity);
+  $('profile').hidden = !overview;
+  document.querySelector('.usage').hidden = learning || activity;
+  $('newCompare').hidden = !activity || !comparing();
+  document.querySelector('.comparison').hidden = activity || !comparing();
+  $('historyToggle').hidden = !comparing() || !activity;
+  $('historicLabel').hidden = !comparing() && isToken();
+  $('reset').textContent = 'Reset';
+  $('action').querySelector('h2').textContent = 'What if you used less?';
+  (overview ? $('profileTime') : document.querySelector('.results .title')).append(
+    document.querySelector('.interval'),
+  );
+  if (overview) {
+    drawActivities();
+    $('subtitle').textContent =
+      page === 'scale'
+        ? 'Scale one activity profile to a whole group.'
+        : sample
+          ? 'Edit this example to match how you use AI.'
+          : 'See which AI activities make up your footprint.';
+  }
+  if (activity && comparing()) {
+    $('pageTitle').textContent = 'Compare AI products';
+    $('subtitle').textContent = 'Compare the same activity across models and data centers.';
+  }
+  if (!activity && comparing()) $('pageTitle').textContent = '2025 benchmarks';
+  document.title = 'Tokenleaf – ' + $('pageTitle').textContent;
+  if (activity) $('assumptionNote').onclick = () => openDialog('activitySources');
   render();
 }
 function renderAction() {
+  if (inProfile()) return renderSuggestions();
   const options = [
     [
       '25',
@@ -751,9 +806,13 @@ function showDetails(k) {
   const m = metrics[k],
     [n, u] = measure(k);
   $('detailTitle').textContent = m.title;
-  const power = isToken()
-    ? round(results.total, 8) + ' tokens ÷ 1,000 × ' + round(results.wh, 6) + ' Wh'
-    : round(results.prompts, 6) + ' prompts × ' + results.rate + ' Wh per prompt';
+  const power = inProfile()
+    ? results.rows.length
+      ? results.rows.map((r) => round(r.energy * 1000) + ' Wh (' + r.title + ')').join(' + ')
+      : '0 Wh'
+    : isToken()
+      ? round(results.total, 8) + ' tokens ÷ 1,000 × ' + round(results.wh, 6) + ' Wh'
+      : round(results.prompts, 6) + ' prompts × ' + results.rate + ' Wh per prompt';
   const formula =
     k === 'energy'
       ? power
@@ -791,9 +850,9 @@ function updateMix() {
 function showSettings(data) {
   const reset = data === base;
   const reference = !comparing() && !isToken() && selected().reference;
-  $('sizeField').hidden = tokenProfile() || reference;
-  $('referenceMessage').hidden = !reference;
-  $('promptModelField').hidden = comparing() || reference || isToken();
+  $('sizeField').hidden = inProfile() || tokenProfile() || reference;
+  $('referenceMessage').hidden = inProfile() || !reference;
+  $('promptModelField').hidden = inProfile() || comparing() || reference || isToken();
   $('tokenModelField').hidden = !tokenProfile();
   all('.calc-only').forEach((el) => (el.hidden = !tokenProfile()));
   $('size').value = reset ? 1 : comparison.size;
@@ -827,7 +886,8 @@ function openDialog(id) {
   document.querySelector('dialog[open]')?.close();
   if (id === 'settings') showSettings(state);
   if (id === 'sharing') {
-    $('link').value = location.origin + location.pathname + (page === 'learn' ? '#learn' : shareHash());
+    $('link').value =
+      location.origin + location.pathname + (page === 'learn' ? '#learn' : shareHash(true));
     $('copyStatus').textContent = '';
   }
   $(id).setAttribute('aria-label', $(id).querySelector('h2').textContent);
@@ -835,44 +895,48 @@ function openDialog(id) {
   $(id).scrollTop = 0;
 }
 function exportCSV() {
-  const rows = comparing()
-    ? comparisonCSV()
-    : [
-        ['Tokenleaf estimate', 'Value'],
-        ['Scope', state.scope],
-        ['Name', state.name],
-        ['Active AI users', state.users],
-        [isToken() ? 'Tokens per user' : 'Prompts per user', state[currentKey()]],
-        ['Input period', state.period],
-        ...(isToken()
-          ? [
-              ['Model', $('model').selectedOptions[0].text],
-              ['Model multiplier', state.model],
-              ['Input Wh per 1k tokens', state.inputRate],
-              ['Output Wh per 1k tokens', state.outputRate],
-              ['Output share (%)', state.ratio],
-              ['Total tokens', results.total],
-            ]
-          : [
-              ['Product', selected().name],
-              ['Model', results.model],
-              ['Host', results.host],
-              ['Prompt size', selected().reference ? 'Unspecified' : sizeName()],
-              ['Wh per prompt', results.rate],
-              ['Prompts', results.prompts],
-            ]),
-        ['Grid', state.grid],
-        ['g CO2e/kWh', state.carbon],
-        ['g NOx/kWh', state.air],
-        ['Cooling L/kWh', state.water],
-        ['Results per', state.time],
-        ['Electricity (kWh)', results.energy],
-        ['Carbon (g CO2e)', results.carbon],
-        ['Water (L)', results.water],
-        ['Air pollution (g NOx)', results.air],
-        ...keys.map((k) => [metrics[k].title + ' equivalent', equivalent(k, results)]),
-        ['Scope of estimate', 'Text inference only. Illustrative assumptions.'],
-      ];
+  const rows = inProfile()
+    ? comparing()
+      ? compareView.csv()
+      : profileCSV()
+    : comparing()
+      ? comparisonCSV()
+      : [
+          ['Tokenleaf estimate', 'Value'],
+          ['Scope', state.scope],
+          ['Name', state.name],
+          ['Active AI users', state.users],
+          [isToken() ? 'Tokens per user' : 'Prompts per user', state[currentKey()]],
+          ['Input period', state.period],
+          ...(isToken()
+            ? [
+                ['Model', $('model').selectedOptions[0].text],
+                ['Model multiplier', state.model],
+                ['Input Wh per 1k tokens', state.inputRate],
+                ['Output Wh per 1k tokens', state.outputRate],
+                ['Output share (%)', state.ratio],
+                ['Total tokens', results.total],
+              ]
+            : [
+                ['Product', selected().name],
+                ['Model', results.model],
+                ['Host', results.host],
+                ['Prompt size', selected().reference ? 'Unspecified' : sizeName()],
+                ['Wh per prompt', results.rate],
+                ['Prompts', results.prompts],
+              ]),
+          ['Grid', state.grid],
+          ['g CO2e/kWh', state.carbon],
+          ['g NOx/kWh', state.air],
+          ['Cooling L/kWh', state.water],
+          ['Results per', state.time],
+          ['Electricity (kWh)', results.energy],
+          ['Carbon (g CO2e)', results.carbon],
+          ['Water (L)', results.water],
+          ['Air pollution (g NOx)', results.air],
+          ...keys.map((k) => [metrics[k].title + ' equivalent', equivalent(k, results)]),
+          ['Scope of estimate', 'Text inference only. Illustrative assumptions.'],
+        ];
   const csv = rows
     .map((row) =>
       row
@@ -916,6 +980,7 @@ function init() {
     b.onclick = () => showDetails(k);
     document.querySelector('.cards').append(b);
   }
+  initProfile();
   initComparison();
   all('dialog').forEach((d) => {
     d.insertAdjacentHTML(
@@ -968,7 +1033,9 @@ function init() {
   $('reset').onclick = () => {
     const scope = state.scope;
     for (const k of Object.keys(groupValues)) delete groupValues[k];
-    state = { ...defaults, scope, users: scopes[scope] };
+    const mode = state.mode;
+    state = { ...defaults, scope, users: scopes[scope], mode };
+    if (inProfile()) restoreProfile(new URLSearchParams());
     comparison = newComparison();
     scenario = '25';
     history.replaceState(null, '', '#' + page);
